@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Генератор випадкових чисел + ДуіктКаз</title>
+<style>
+body {font-family: Arial; background:#0f172a; color:white; text-align:center;}
+.container {margin:20px auto; padding:20px; background:#1e293b; border-radius:15px; width:400px;}
+input, button {margin:5px; padding:8px; border-radius:8px; border:none;}
+button {cursor:pointer; background:#22c55e; color:white;}
+button:hover {background:#16a34a;}
+textarea {width:90%; height:80px; border-radius:10px; overflow-y:scroll;}
+#casino {margin-top:30px; background:#111827; padding:20px; border-radius:15px;}
+.numbers button {background:#3b82f6;}
+.numbers button.active {background:#f59e0b;}
+#copyright {margin-top:15px; cursor:pointer; color:#38bdf8;}
+#modal {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7);}
+#modalContent {background:white; color:black; margin:15% auto; padding:20px; width:300px; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<h1>Генератор випадкових чисел</h1>
+
+<div class="container">
+<input type="number" id="min" placeholder="Від">
+<input type="number" id="max" placeholder="До"><br>
+<input type="number" id="count" placeholder="Кількість"><br>
+<button onclick="generate()">Генерувати</button>
+<button onclick="clearInputs()">Очистити поля</button>
+<button onclick="clearOutput()">Очистити результат</button>
+<button onclick="copyText()">Копіювати</button><br>
+<textarea id="output"></textarea>
+</div>
+
+<div id="casino">
+<h2>🎰 ДуіктКаз</h2>
+<p>Баланс: <span id="balance">100</span> грн</p>
+<p>Ставка: <input type="number" id="bet" value="10"></p>
+<div class="numbers" id="numbers"></div>
+<button onclick="play()">Грати</button>
+<p id="result"></p>
+</div>
+
+<div id="copyright" onclick="openModal()">© Інформація про автора</div>
+
+<div id="modal" onclick="closeModal()">
+  <div id="modalContent" onclick="event.stopPropagation()">
+    <h3>Про автора</h3>
+    <p>Біленко Нікіта</p>
+    <p>Група: БСД-24</p>
+    <p>2026 рік</p>
+    <button onclick="closeModal()">Закрити</button>
+  </div>
+</div>
+
+<script>
+let seed = Date.now();
+function lcg() {
+    seed = (1664525 * seed + 1013904223) % 4294967296;
+    return seed / 4294967296;
+}
+
+function showError(msg) {
+    alert(msg);
+}
+
+function generate() {
+    let minVal = document.getElementById("min").value;
+    let maxVal = document.getElementById("max").value;
+    let countVal = document.getElementById("count").value;
+
+    if (minVal === "" || maxVal === "" || countVal === "") {
+        showError("❌ Заповніть всі поля!");
+        return;
+    }
+
+    let min = parseInt(minVal);
+    let max = parseInt(maxVal);
+    let count = parseInt(countVal);
+
+    if (isNaN(min) || isNaN(max) || isNaN(count)) {
+        showError("❌ Вводьте тільки числа!");
+        return;
+    }
+    if (min < 0 || max < 0) {
+        showError("❌ Значення не можуть бути від’ємними!");
+        return;
+    }
+    if (min === max) {
+        showError("❌ Мінімум і максимум не можуть бути рівні!");
+        return;
+    }
+    if (min > max) {
+        showError("❌ Мінімум має бути менше максимуму!");
+        return;
+    }
+    if (count <= 0) {
+        showError("❌ Кількість має бути більше 0!");
+        return;
+    }
+
+    let arr = [];
+    for (let i = 0; i < count; i++) {
+        let num = Math.floor(lcg() * (max - min + 1)) + min;
+        arr.push(num);
+    }
+
+    document.getElementById("output").value = arr.join(", ");
+}
+
+function clearInputs() {
+    document.getElementById("min").value = "";
+    document.getElementById("max").value = "";
+    document.getElementById("count").value = "";
+}
+
+function clearOutput() {
+    document.getElementById("output").value = "";
+}
+
+function copyText() {
+    let text = document.getElementById("output");
+    text.select();
+    document.execCommand("copy");
+    alert("✅ Скопійовано!");
+}
+
+// Казино
+let balance = 100;
+let selected = [];
+
+function initNumbers() {
+    let container = document.getElementById("numbers");
+    for (let i = 1; i <= 10; i++) {
+        let btn = document.createElement("button");
+        btn.innerText = i;
+        btn.onclick = () => {
+            btn.classList.toggle("active");
+            if (selected.includes(i)) {
+                selected = selected.filter(n => n !== i);
+            } else {
+                selected.push(i);
+            }
+        };
+        container.appendChild(btn);
+    }
+}
+
+function play() {
+    let bet = parseInt(document.getElementById("bet").value);
+
+    if (isNaN(bet) || bet <= 0) {
+        showError("❌ Введіть коректну ставку!");
+        return;
+    }
+    if (bet > balance) {
+        showError("❌ Недостатньо коштів!");
+        return;
+    }
+    if (selected.length === 0) {
+        showError("❌ Оберіть хоча б одне число!");
+        return;
+    }
+
+    balance -= bet;
+
+    let result = Math.floor(lcg() * 10) + 1;
+    let win = selected.includes(result);
+
+    let coef = 10 / selected.length;
+
+    if (win) {
+        let prize = Math.floor(bet * coef);
+        balance += prize;
+        document.getElementById("result").innerText = `Випало ${result}. Ви виграли ${prize}!`;
+    } else {
+        document.getElementById("result").innerText = `Випало ${result}. Ви програли.`;
+    }
+
+    document.getElementById("balance").innerText = balance;
+}
+
+function openModal() {
+    document.getElementById("modal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+initNumbers();
+</script>
+
+</body>
+</html>
